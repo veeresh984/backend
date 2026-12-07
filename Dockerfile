@@ -1,20 +1,24 @@
-# Use official Bun image
-FROM oven/bun:latest
+FROM node:20-slim AS build
 
-# Set working directory
 WORKDIR /app
 
-# Copy package files
-COPY package.json bun.lock ./
+COPY package.json package-lock.json ./
+RUN npm ci
 
-# Install dependencies
-RUN bun install --frozen-lockfile
+COPY tsconfig.json ./
+COPY src ./src
+RUN npm run build
 
-# Copy source code
-COPY . .
+FROM node:20-slim
 
-# Expose application port
+ENV NODE_ENV=production
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
+COPY --from=build /app/dist ./dist
+
 EXPOSE 8000
 
-# Start application
-CMD ["bun", "run", "start"]
+CMD ["npm", "start"]
